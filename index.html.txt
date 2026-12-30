@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gambito Supremo — Arena de Xadrez Online</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #388bfd;
+      --gold: #d29922;
+      --success: #2ea043;
+      --light-sq: #ebecd0;
+      --dark-sq: #779556;
+      --selected: rgba(246, 246, 105, 0.65);
+      --hint: rgba(20, 85, 30, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .brand span.crown { color: var(--gold); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge.vip {
+      border-color: var(--gold);
+      color: #f7c948;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { background: #293241; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+
+    button.gold {
+      background: #9e6a03;
+      border-color: var(--gold);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1180px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      flex: 1;
+    }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lobby-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    select, input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .status-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .board-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .board {
+      width: min(460px, 86vw);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 3px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .square.light { background: var(--light-sq); color: #111; }
+    .square.dark { background: var(--dark-sq); color: #111; }
+    .square.selected { box-shadow: inset 0 0 0 4px #d29922; background-color: var(--selected); }
+
+    .square.hint::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--hint);
+      position: pointer-events: none;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .moves-list {
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.88rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .store-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .store-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    .store-item p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    .modal h3 { margin-bottom: 10px; }
+    .modal p { font-size: 0.9rem; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tabs button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .small-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="crown">♛</span>
+      <span id="brandTitle">Gambito Supremo</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="badge" id="coinsBadge">🪙 <span id="coinsCount">0</span></div>
+      <div class="badge" id="vipBadge">⭐ <span id="vipStatusText">Free</span></div>
+      <button id="langToggleBtn" type="button">PT / EN</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>
+        <span id="arenaHeading">Arena & Matchmaking</span>
+        <span id="turnIndicator" class="badge">Turno: Brancas</span>
+      </h2>
+
+      <div class="lobby-controls">
+        <div>
+          <label for="serverSelect" id="serverLabel">Servidor</label>
+          <select id="serverSelect">
+            <option value="br-south">Brasil Sul (SA-1)</option>
+            <option value="global-1">Global Arena (GL-1)</option>
+            <option value="ranked-pro">Ranqueado (RK-1)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="timeControlSelect" id="timeLabel">Ritmo</label>
+          <select id="timeControlSelect">
+            <option value="3+2">Blitz 3+2</option>
+            <option value="5+0">Rápida 5+0</option>
+            <option value="10+0">Clássica 10+0</option>
+          </select>
+        </div>
+
+        <div style="display: flex; align-items: flex-end;">
+          <button id="matchmakeBtn" class="primary" type="button" style="width: 100%;">
+            Buscar Partida
+          </button>
+        </div>
+      </div>
+
+      <div class="status-box" id="matchStatusBox">
+        Pronto para buscar oponente automaticamente no servidor selecionado.
+      </div>
+
+      <div class="board-wrapper">
+        <div id="chessBoard" class="board" aria-label="Tabuleiro de xadrez"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="resetBoardBtn" type="button">Nova Partida Local</button>
+          <button id="cancelSearchBtn" type="button">Cancelar Busca</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="card">
+        <h2 id="movesHeading">Histórico de Lances</h2>
+        <div id="movesList" class="moves-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="storeHeading">VIP & Loja</h2>
+
+        <div class="store-item">
+          <div class="store-item-top">
+            <span>Cavaleiro Plus</span>
+            <span>R$ 14,90</span>
+          </div>
+          <p id="plusDesc">Temas extras de tabuleiro e bônus de +25% em Coroas.</p>
+          <button class="primary" type="button" onclick="openCheckout('plus')">Assinar Plus</button>
+        </div>
+
+        <div class="store-item">
+          <div class="store-item-top">
+            <span>Coroa VIP</span>
+            <span>R$ 29,90</span>
+          </div>
+          <p id="vipDesc">Selo VIP dourado, prioridade na fila e +100% em Coroas.</p>
+          <button class="gold" type="button" onclick="openCheckout('vip')">Ativar Coroa VIP</button>
+        </div>
+
+        <div class="store-item">
+          <div class="store-item-top">
+            <span>Pacote 500 Coroas</span>
+            <span>R$ 9,90</span>
+          </div>
+          <p id="coinsDesc">500 Coroas para desbloquear itens e efeitos na arena.</p>
+          <button type="button" onclick="openCheckout('coins500')">Comprar Coroas</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="checkoutModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 id="checkoutTitle">Finalizar Pagamento</h3>
+      <p id="checkoutSummary">Escolha como deseja concluir seu pagamento.</p>
+
+      <div class="tabs">
+        <button id="tabPixBtn" class="active" type="button" onclick="switchCheckoutTab('pix')">PIX</button>
+        <button id="tabLinkBtn" type="button" onclick="switchCheckoutTab('link')">Cartão / Link</button>
+      </div>
+
+      <div id="pixPanel">
+        <p><strong>Recebedor:</strong> <span id="pixRecipientDisplay"></span></p>
+        <p><strong>Chave PIX:</strong> <span id="pixKeyDisplay"></span></p>
+        <button type="button" onclick="copyPixKey()">Copiar Chave PIX</button>
+      </div>
+
+      <div id="linkPanel" style="display: none;">
+        <p>Abra o link de checkout externo vinculado à sua conta:</p>
+        <a id="externalCheckoutLink" href="#" target="_blank" rel="noopener noreferrer">
+          <button class="primary" type="button" style="width: 100%;">Ir para Checkout Externo</button>
+        </a>
+      </div>
+
+      <p class="small-note" style="margin-top: 12px;">
+        ID do Jogador: <span id="playerIdDisplay"></span>
+      </p>
+
+      <div class="modal-footer">
+        <button type="button" onclick="closeCheckout()">Fechar</button>
+        <button class="gold" type="button" onclick="simulateApprovedPayment()">Simular Pagamento (Teste)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Preencha com os dados do seu projeto Firebase ao publicar fora do ambiente de prévia
+    const FIREBASE_USER_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // Preencha com os dados da conta onde você receberá pagamentos
+    window.OWNER_MONETIZATION_CONFIG = {
+      recipientName: "Seu Nome / Gambito Supremo",
+      pixKey: "sua-chave-pix-aqui",
+      checkoutUrls: {
+        plus: "https://SEU-LINK-DE-CHECKOUT.com/plus",
+        vip: "https://SEU-LINK-DE-CHECKOUT.com/vip",
+        coins500: "https://SEU-LINK-DE-CHECKOUT.com/coins500",
+        pix_donate: "https://SEU-LINK-DE-CHECKOUT.com/apoio"
+      },
+      webhookEndpoint: "https://seu-backend.com/api/webhook/gambito-pagamento"
+    };
+
+    const STORE_PRODUCTS = {
+      plus: { namePt: "Cavaleiro Plus", nameEn: "Knight Plus", price: "R$ 14,90", coins: 150, setsVip: "plus" },
+      vip: { namePt: "Coroa VIP", nameEn: "Crown VIP", price: "R$ 29,90", coins: 400, setsVip: "vip" },
+      coins500: { namePt: "Pacote 500 Coroas", nameEn: "500 Crowns Pack", price: "R$ 9,90", coins: 500, setsVip: null }
+    };
+
+    const I18N = {
+      pt: {
+        arenaHeading: "Arena & Matchmaking",
+        serverLabel: "Servidor",
+        timeLabel: "Ritmo",
+        matchmakeBtn: "Buscar Partida",
+        cancelSearchBtn: "Cancelar Busca",
+        resetBoardBtn: "Nova Partida Local",
+        movesHeading: "Histórico de Lances",
+        storeHeading: "VIP & Loja",
+        turnWhite: "Turno: Brancas",
+        turnBlack: "Turno: Pretas",
+        readyMatch: "Pronto para buscar oponente automaticamente no servidor selecionado.",
+        searchingMatch: (srv, tc) => `Buscando oponente em ${srv} (${tc})... Se não houver outro jogador em 5s, um oponente de treino entra na arena.`,
+        matchedBot: (srv, tc) => `Partida iniciada em ${srv} (${tc}) contra Treinador Arena (Bot). Você joga de Brancas.`,
+        matchedLive: (srv, tc) => `Oponente encontrado em ${srv} (${tc})! Partida pronta.`,
+        searchCancelled: "Busca cancelada."
+      },
+      en: {
+        arenaHeading: "Arena & Matchmaking",
+        serverLabel: "Server",
+        timeLabel: "Time Control",
+        matchmakeBtn: "Find Match",
+        cancelSearchBtn: "Cancel Search",
+        resetBoardBtn: "New Local Game",
+        movesHeading: "Move History",
+        storeHeading: "VIP & Store",
+        turnWhite: "Turn: White",
+        turnBlack: "Turn: Black",
+        readyMatch: "Ready to automatically find an opponent on the selected server.",
+        searchingMatch: (srv, tc) => `Searching for opponent on ${srv} (${tc})... If none joins in 5s, a training opponent enters the arena.`,
+        matchedBot: (srv, tc) => `Match started on ${srv} (${tc}) vs Arena Trainer (Bot). You play White.`,
+        matchedLive: (srv, tc) => `Opponent found on ${srv} (${tc})! Match ready.`,
+        searchCancelled: "Search canceled."
+      }
+    };
+
+    const PIECES = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    const INITIAL_BOARD = [
+      ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+      ["bP","bP","bP","bP","bP","bP","bP","bP"],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ["wP","wP","wP","wP","wP","wP","wP","wP"],
+      ["wR","wN","wB","wQ","wK","wB","wN","wR"]
+    ];
+
+    let lang = "pt";
+    let board = structuredClone(INITIAL_BOARD);
+    let selected = null;
+    let turn = "w";
+    let moves = [];
+    let vsBot = false;
+    let search
